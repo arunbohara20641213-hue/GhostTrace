@@ -159,6 +159,35 @@ class Storage:
             (scan_id,),
         ).fetchone()
 
+    def latest_scan_id(self, root_path: str) -> int | None:
+        row = self.connection.execute(
+            "SELECT id FROM scans WHERE root_path = ? ORDER BY id DESC LIMIT 1",
+            (root_path,),
+        ).fetchone()
+        return int(row["id"]) if row else None
+
+    def get_scan_files(self, scan_id: int) -> list[sqlite3.Row]:
+        return self.connection.execute(
+            "SELECT * FROM files WHERE scan_id = ? ORDER BY path",
+            (scan_id,),
+        ).fetchall()
+
+    def insert_metadata(self, file_id: int, values: Mapping[str, str]) -> int:
+        with self.connection:
+            cursor = self.connection.executemany(
+                'INSERT OR REPLACE INTO metadata (file_id, "key", value) VALUES (?, ?, ?)',
+                ((file_id, key, value) for key, value in values.items()),
+            )
+        return cursor.rowcount
+
+    def insert_flags(self, file_id: int, values: Iterable[tuple[str, str, str]]) -> int:
+        with self.connection:
+            cursor = self.connection.executemany(
+                "INSERT INTO flags (file_id, rule, severity, detail) VALUES (?, ?, ?, ?)",
+                ((file_id, rule, severity, detail) for rule, severity, detail in values),
+            )
+        return cursor.rowcount
+
     def close(self) -> None:
         self.connection.close()
 
