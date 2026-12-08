@@ -14,10 +14,12 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QProgressBar,
     QPushButton,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
+from ghosttrace.ui.dashboard import DashboardWidget
 from ghosttrace.ui.explorer import ExplorerWidget
 from ghosttrace.ui.workers import ScanWorker
 
@@ -109,7 +111,11 @@ class MainWindow(QMainWindow):
             database = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
             database = database / "GhostTrace" / "ghosttrace.sqlite3"
             self.explorer = ExplorerWidget(database, scan_id)
-            self.setCentralWidget(self.explorer)
+            dashboard = DashboardWidget(database, scan_id)
+            tabs = QTabWidget()
+            tabs.addTab(self.explorer, "Explorer")
+            tabs.addTab(dashboard, "Dashboard")
+            self.setCentralWidget(tabs)
 
 
 def main() -> int:
