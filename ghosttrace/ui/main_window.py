@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ghosttrace.ui.explorer import ExplorerWidget
 from ghosttrace.ui.workers import ScanWorker
 
 
@@ -45,6 +46,7 @@ class MainWindow(QMainWindow):
         self.progress.setVisible(False)
 
         self.status_label = QLabel("Ready")
+        self.explorer: ExplorerWidget | None = None
 
         layout.addWidget(self.folder_label)
         layout.addWidget(self.choose_button)
@@ -102,6 +104,12 @@ class MainWindow(QMainWindow):
             self.status_label.setText(
                 f"Scan {scan_id} complete: {file_count} files, {total_bytes} bytes"
             )
+            if self.explorer is not None:
+                self.explorer.close()
+            database = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+            database = database / "GhostTrace" / "ghosttrace.sqlite3"
+            self.explorer = ExplorerWidget(database, scan_id)
+            self.setCentralWidget(self.explorer)
 
 
 def main() -> int:
