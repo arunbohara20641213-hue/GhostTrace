@@ -24,6 +24,11 @@ from ghosttrace.ui.explorer import ExplorerWidget
 from ghosttrace.ui.workers import ScanWorker
 
 
+def apply_theme(app: QApplication) -> None:
+    theme_path = Path(__file__).with_name("theme.qss")
+    app.setStyleSheet(theme_path.read_text(encoding="utf-8"))
+
+
 class MainWindow(QMainWindow):
     """Minimal responsive shell with drag-and-drop folder selection."""
 
@@ -120,6 +125,7 @@ class MainWindow(QMainWindow):
 
 def main() -> int:
     app = QApplication(sys.argv)
+    apply_theme(app)
     window = MainWindow()
     window.resize(640, 360)
     window.show()
