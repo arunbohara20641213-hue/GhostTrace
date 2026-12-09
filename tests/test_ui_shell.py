@@ -51,6 +51,20 @@ def test_main_window_constructs_with_offscreen_qt(tmp_path, monkeypatch):
     app.processEvents()
 
 
+def test_central_dark_theme_exists(tmp_path, monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+
+    from PySide6.QtWidgets import QApplication
+
+    from ghosttrace.ui.main_window import apply_theme
+
+    app = QApplication.instance() or QApplication([])
+    apply_theme(app)
+
+    assert "#17191d" in app.styleSheet()
+    assert "QTableView" in app.styleSheet()
+
+
 def test_ui_optional_extra_declared():
     import tomllib
 
