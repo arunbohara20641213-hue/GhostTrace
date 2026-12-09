@@ -96,12 +96,15 @@ def test_phase2_cli_parses_all_commands():
     dupes = parser.parse_args(["dupes", "3", "--db", "case.sqlite3"])
     timeline = parser.parse_args(["timeline", "3", "--bucket", "hour"])
     diff = parser.parse_args(["diff", "1", "2", "--db", "case.sqlite3"])
+    report = parser.parse_args(["report", "3", "--pdf", "case.pdf"])
 
     assert dupes.command == "dupes"
     assert dupes.scan_id == 3
     assert timeline.bucket == "hour"
     assert diff.scan1 == 1
     assert diff.scan2 == 2
+    assert report.command == "report"
+    assert str(report.pdf) == "case.pdf"
 
 
 def test_diff_command_uses_persisted_scans(tmp_path, capsys):

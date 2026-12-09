@@ -329,7 +329,13 @@ def _diff(database: Path, scan1: int, scan2: int) -> int:
         return 1
 
 
-def _report(database: Path, scan_id: int | None, case_name: str, output: Path) -> int:
+def _report(
+    database: Path,
+    scan_id: int | None,
+    case_name: str,
+    output: Path,
+    pdf_output: Path | None = None,
+) -> int:
     try:
         with Storage(database) as storage:
             resolved_id = scan_id
@@ -353,6 +359,11 @@ def _report(database: Path, scan_id: int | None, case_name: str, output: Path) -
         print(f"Report: {output}")
         file_digest = hashlib.sha256(output.read_bytes()).hexdigest()
         print(f"Report file SHA-256: {file_digest}")
+        if pdf_output is not None:
+            from ghosttrace.reports.pdf import html_file_to_pdf
+
+            pdf_path = html_file_to_pdf(output, pdf_output)
+            print(f"PDF: {pdf_path}")
         return 0
     except (ImportError, OSError, sqlite3.Error, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
@@ -391,6 +402,7 @@ def build_parser() -> argparse.ArgumentParser:
     report_parser.add_argument("scan_id", nargs="?", type=int)
     report_parser.add_argument("--case-name", default="GhostTrace Investigation")
     report_parser.add_argument("--output", type=Path, default=Path("ghosttrace-report.html"))
+    report_parser.add_argument("--pdf", type=Path)
     report_parser.add_argument("--db", type=Path, default=default_database_path())
     return parser
 
@@ -418,6 +430,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.scan_id,
             args.case_name,
             args.output.expanduser(),
+            args.pdf.expanduser() if args.pdf is not None else None,
         )
     parser.error("unknown command")
     return 2
