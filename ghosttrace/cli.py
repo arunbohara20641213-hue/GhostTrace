@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import sqlite3
 import sys
@@ -328,6 +329,36 @@ def _diff(database: Path, scan1: int, scan2: int) -> int:
         return 1
 
 
+def _report(database: Path, scan_id: int | None, case_name: str, output: Path) -> int:
+    try:
+        with Storage(database) as storage:
+            resolved_id = scan_id
+            if resolved_id is None:
+                row = storage.connection.execute(
+                    "SELECT id FROM scans ORDER BY id DESC LIMIT 1"
+                ).fetchone()
+                resolved_id = int(row["id"]) if row else None
+            if resolved_id is None:
+                print("error: no scans found", file=sys.stderr)
+                return 1
+
+        from ghosttrace.reports.builder import build_html_report
+
+        build_html_report(
+            database,
+            resolved_id,
+            case_name=case_name,
+            output_path=output,
+        )
+        print(f"Report: {output}")
+        file_digest = hashlib.sha256(output.read_bytes()).hexdigest()
+        print(f"Report file SHA-256: {file_digest}")
+        return 0
+    except (ImportError, OSError, sqlite3.Error, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ghosttrace", description="Offline file investigation toolkit"
@@ -355,6 +386,12 @@ def build_parser() -> argparse.ArgumentParser:
     diff_parser.add_argument("scan1", type=int)
     diff_parser.add_argument("scan2", type=int)
     diff_parser.add_argument("--db", type=Path, default=default_database_path())
+
+    report_parser = commands.add_parser("report", help="build an HTML investigation report")
+    report_parser.add_argument("scan_id", nargs="?", type=int)
+    report_parser.add_argument("--case-name", default="GhostTrace Investigation")
+    report_parser.add_argument("--output", type=Path, default=Path("ghosttrace-report.html"))
+    report_parser.add_argument("--db", type=Path, default=default_database_path())
     return parser
 
 
@@ -375,6 +412,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     if args.command == "diff":
         return _diff(args.db.expanduser(), args.scan1, args.scan2)
+    if args.command == "report":
+        return _report(
+            args.db.expanduser(),
+            args.scan_id,
+            args.case_name,
+            args.output.expanduser(),
+        )
     parser.error("unknown command")
     return 2
 
