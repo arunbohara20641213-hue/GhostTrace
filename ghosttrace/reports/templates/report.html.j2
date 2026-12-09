@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ case_name }} - GhostTrace Report</title>
+  <style>
+    :root { color-scheme: dark; --bg: #17191d; --panel: #21242a; --line: #343840; --text: #eceff4; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", sans-serif; }
+    main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+    h1, h2 { margin-bottom: 8px; }
+    .metadata, table { width: 100%; border-collapse: collapse; }
+    .metadata td { border-bottom: 1px solid var(--line); padding: 8px 4px; }
+    th, td { border: 1px solid var(--line); padding: 8px; text-align: left; }
+    th { background: var(--panel); }
+    .dashboard { margin: 24px 0; }
+    .critical { color: #ff8a8a; } .high { color: #ffb86c; }
+    .medium { color: #f1fa8c; } .low { color: #bd93f9; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>{{ case_name }}</h1>
+  <table class="metadata">
+    <tr><td><strong>Tool version</strong></td><td>{{ tool_version }}</td></tr>
+    <tr><td><strong>Scan ID</strong></td><td>{{ scan_id }}</td></tr>
+    <tr><td><strong>Scan time</strong></td><td>{{ scan_time }}</td></tr>
+    <tr><td><strong>Root path</strong></td><td>{{ root_path }}</td></tr>
+    <tr><td><strong>Files</strong></td><td>{{ file_count }}</td></tr>
+    <tr><td><strong>Total bytes</strong></td><td>{{ total_bytes }}</td></tr>
+  </table>
+
+  <section class="dashboard">
+    <h2>Dashboard</h2>
+    {{ dashboard_html | safe }}
+  </section>
+
+  <section>
+    <h2>Flagged files</h2>
+    {% if flags %}
+    <table>
+      <thead><tr><th>Severity</th><th>Rule</th><th>Path</th><th>Detail</th></tr></thead>
+      <tbody>
+      {% for flag in flags %}
+        <tr>
+          <td class="{{ flag.severity | lower }}">{{ flag.severity }}</td>
+          <td>{{ flag.rule }}</td>
+          <td>{{ flag.path }}</td>
+          <td>{{ flag.detail }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p>No flagged files.</p>
+    {% endif %}
+  </section>
+
+  <footer>
+    <p><strong>Report integrity SHA-256:</strong> <span id="report-integrity-hash">{{ report_hash }}</span></p>
+  </footer>
+</main>
+</body>
+</html>

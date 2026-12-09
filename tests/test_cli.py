@@ -59,6 +59,35 @@ def test_incremental_scan_reuses_hash_for_unchanged_file(tmp_path, monkeypatch):
     assert row["entropy"] == 3.25
 
 
+def test_report_cli_builds_html(tmp_path, capsys):
+    from ghosttrace.database.storage import Storage
+
+    database = tmp_path / "report.sqlite3"
+    output = tmp_path / "case.html"
+    with Storage(database) as storage:
+        scan_id = storage.create_scan("C:/Evidence")
+        storage.finish_scan(scan_id, 0, 0)
+
+    exit_code = main(
+        [
+            "report",
+            str(scan_id),
+            "--case-name",
+            "CLI Case",
+            "--output",
+            str(output),
+            "--db",
+            str(database),
+        ]
+    )
+
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert "Report:" in captured.out
+    assert output.exists()
+    assert "CLI Case" in output.read_text(encoding="utf-8")
+
+
 def test_phase2_cli_parses_all_commands():
     from ghosttrace.cli import build_parser
 

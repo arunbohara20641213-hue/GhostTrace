@@ -7,10 +7,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import plotly.graph_objects as go
-from PySide6.QtCore import QUrl
-from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from ghosttrace.database.storage import Storage
+
+try:
+    from PySide6.QtCore import QUrl
+    from PySide6.QtWebEngineWidgets import QWebEngineView
+except ImportError:
+    QUrl = None
+    QWebEngineView = object
 
 
 def build_dashboard_html(database: str | Path, scan_id: int) -> str:
@@ -78,6 +83,8 @@ class DashboardWidget(QWebEngineView):
     """Offline Plotly dashboard for one scan."""
 
     def __init__(self, database: str | Path, scan_id: int):
+        if QWebEngineView is object:
+            raise RuntimeError("PySide6 UI dependencies are not installed")
         super().__init__()
         html = build_dashboard_html(database, scan_id)
         self.setHtml(html, QUrl("about:blank"))
